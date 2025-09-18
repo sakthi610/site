@@ -1,0 +1,422 @@
+/* --- General Setup --- */
+@import url('https://fonts.cdnfonts.com/css/deltha');
+:root {
+    --animation-speed: 1.2s;
+    --planet-side-size: min(180px, 25vw);
+    --planet-center-size: min(350px, 45vw);
+    --side-planet-offset-x: min(450px, 35vw); /* Horizontal distance of side planets from center */
+    --label-text-color: white;
+    --label-letter-spacing: 0.1em;
+    --label-horizontal-offset: min(60px, 8vw); /* Space between planet and its label */
+    --orbit-size: min(700px, 80vw);
+    --main-title-size: clamp(2rem, 5vw, 3rem);
+    --side-label-size: clamp(0.9rem, 2.5vw, 1.2rem);
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: 'Deltha', sans-serif;
+    background-image: url('assets/background.jpg');
+    background-size: cover;
+    background-position: center;
+    background-attachment: fixed;
+    color: var(--label-text-color);
+    overflow: hidden;
+    height: 100vh;
+    min-height: 500px;
+}
+
+/* --- Main Universe Container --- */
+.universe {
+    height: 100%;
+    width: 100%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    position: relative;
+    perspective: 1000px;
+}
+
+.main-title {
+    position: absolute;
+    top: clamp(20px, 5vh, 50px);
+    font-size: var(--main-title-size);
+    text-transform: uppercase;
+    letter-spacing: var(--label-letter-spacing);
+    color: var(--label-text-color);
+    opacity: 0;
+    transform: translateY(-20px);
+    transition: opacity calc(var(--animation-speed) / 2) ease, transform calc(var(--animation-speed) / 2) ease;
+    z-index: 100;
+    text-align: center;
+    width: 100%;
+    padding: 0 20px;
+}
+
+/* --- Orbit --- */
+.orbit-container {
+    position: absolute;
+    width: var(--orbit-size);
+    height: var(--orbit-size);
+    transition: transform var(--animation-speed) cubic-bezier(0.65, 0, 0.35, 1);
+    z-index: 1;
+}
+
+.orbit-container img {
+    width: 100%;
+    height: 100%;
+    animation: slow-spin 200s linear infinite;
+    opacity: 1;
+}
+
+@keyframes slow-spin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+}
+
+/* --- Planets --- */
+.planets-container {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    transform-style: preserve-3d;
+    z-index: 2;
+}
+
+.planet {
+    position: absolute;
+    display: block;
+    border-radius: 50%;
+    box-shadow: 0 0 min(30px, 3vw) rgba(255, 255, 255, 0.1), inset 0 0 min(40px, 4vw) rgba(0,0,0,0.5);
+    transition: transform var(--animation-speed) cubic-bezier(0.65, 0, 0.35, 1),
+                width var(--animation-speed) cubic-bezier(0.65, 0, 0.35, 1),
+                height var(--animation-speed) cubic-bezier(0.65, 0, 0.35, 1);
+    cursor: pointer;
+    overflow: hidden;
+}
+
+.planet img {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    object-fit: cover;
+    transition: transform var(--animation-speed) ease;
+}
+
+/* --- Independent Side Labels --- */
+.side-label {
+    position: absolute;
+    top: 30%;
+    font-size: var(--side-label-size);
+    text-transform: uppercase;
+    letter-spacing: var(--label-letter-spacing);
+    color: var(--label-text-color);
+    opacity: 0;
+    pointer-events: none;
+    z-index: 11;
+    white-space: nowrap;
+  /*  transition: opacity calc(var(--animation-speed) / 2) ease;*/
+}
+
+/* --- 🌟 STATE-BASED ANIMATION LOGIC 🌟 --- */
+
+/* Base styles for all states: title visible */
+.universe .main-title { opacity: 1; transform: translateY(0); }
+
+/* State 1: Events is Center */
+.state-events .main-title { content: "EVENTS"; }
+.state-events .orbit-container { transform: rotate(0deg); }
+.state-events [data-planet="events"] {
+    width: var(--planet-center-size);
+    height: var(--planet-center-size);
+    transform: translateX(0);
+    z-index: 10;
+}
+.state-events [data-planet="events"] img { transform: rotate(360deg); }
+
+.state-events [data-planet="special"] {
+    width: var(--planet-side-size);
+    height: var(--planet-side-size);
+    transform: translateX(calc(-1 * var(--side-planet-offset-x)));
+    z-index: 5;
+}
+.state-events [data-planet="special"] img { transform: rotate(0deg); }
+.state-events .side-label[data-label-for="special"].left {
+    opacity: 1;
+    left: max(5px, calc(50% - var(--side-planet-offset-x) - var(--planet-side-size)/2 - var(--label-horizontal-offset)));
+    transform: translate(clamp(20px, 8vw, 60px), -50%);
+}
+
+.state-events [data-planet="workshop"] {
+    width: var(--planet-side-size);
+    height: var(--planet-side-size);
+    transform: translateX(var(--side-planet-offset-x));
+    z-index: 5;
+}
+.state-events [data-planet="workshop"] img { transform: rotate(0deg); }
+.state-events .side-label[data-label-for="workshop"].right {
+    opacity: 1;
+    right: max(5px, calc(50% - var(--side-planet-offset-x) - var(--planet-side-size)/2 - var(--label-horizontal-offset)));
+    transform: translate(clamp(-80px, -8vw, -20px), -50%);
+}
+
+/* State 2: Special Events is Center */
+.state-special .main-title { content: "SPECIAL EVENTS"; }
+.state-special .orbit-container { transform: rotate(120deg); }
+.state-special [data-planet="special"] {
+    width: var(--planet-center-size);
+    height: var(--planet-center-size);
+    transform: translateX(0);
+    z-index: 10;
+}
+.state-special [data-planet="special"] img { transform: rotate(360deg); }
+
+.state-special [data-planet="workshop"] {
+    width: var(--planet-side-size);
+    height: var(--planet-side-size);
+    transform: translateX(calc(-1 * var(--side-planet-offset-x)));
+    z-index: 5;
+}
+.state-special [data-planet="workshop"] img { transform: rotate(0deg); }
+.state-special .side-label[data-label-for="workshop"].left {
+    opacity: 1;
+    left: max(5px, calc(50% - var(--side-planet-offset-x) - var(--planet-side-size)/2 - var(--label-horizontal-offset)));
+    transform: translate(clamp(30px, 10vw, 90px), -50%);
+}
+
+.state-special [data-planet="events"] {
+    width: var(--planet-side-size);
+    height: var(--planet-side-size);
+    transform: translateX(var(--side-planet-offset-x));
+    z-index: 5;
+}
+.state-special [data-planet="events"] img { transform: rotate(0deg); }
+.state-special .side-label[data-label-for="events"].right {
+    opacity: 1;
+    right: max(5px, calc(50% - var(--side-planet-offset-x) - var(--planet-side-size)/2 - var(--label-horizontal-offset)));
+    transform: translate(clamp(-100px, -10vw, -30px), -50%);
+}
+
+/* State 3: Workshop is Center */
+.state-workshop .main-title { content: "WORKSHOP"; }
+.state-workshop .orbit-container { transform: rotate(-120deg); }
+.state-workshop [data-planet="workshop"] {
+    width: var(--planet-center-size);
+    height: var(--planet-center-size);
+    transform: translateX(0);
+    z-index: 10;
+}
+.state-workshop [data-planet="workshop"] img { transform: rotate(360deg); }
+
+.state-workshop [data-planet="events"] {
+    width: var(--planet-side-size);
+    height: var(--planet-side-size);
+    transform: translateX(calc(-1 * var(--side-planet-offset-x)));
+    z-index: 5;
+}
+.state-workshop [data-planet="events"] img { transform: rotate(0deg); }
+.state-workshop .side-label[data-label-for="events"].left {
+    opacity: 1;
+    left: max(5px, calc(50% - var(--side-planet-offset-x) - var(--planet-side-size)/2 - var(--label-horizontal-offset)));
+    transform: translate(clamp(40px, 12vw, 110px), -50%);
+}
+
+.state-workshop [data-planet="special"] {
+    width: var(--planet-side-size);
+    height: var(--planet-side-size);
+    transform: translateX(var(--side-planet-offset-x));
+    z-index: 5;
+}
+.state-workshop [data-planet="special"] img { transform: rotate(0deg); }
+.state-workshop .side-label[data-label-for="special"].right {
+    opacity: 1;
+    right: max(5px, calc(50% - var(--side-planet-offset-x) - var(--planet-side-size)/2 - var(--label-horizontal-offset)));
+    transform: translate(clamp(-60px, -6vw, -20px), -50%);
+}
+
+/* --- CONTENT PAGE STYLES --- */
+.content-page {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    padding: clamp(20px, 5vw, 40px);
+    background-color: rgba(0, 0, 0, 0.5);
+    border-radius: 20px;
+    max-width: min(800px, 90vw);
+    margin: auto;
+    min-height: 60vh;
+}
+
+.content-page h1 {
+    font-size: clamp(2rem, 6vw, 4rem);
+    margin-bottom: 20px;
+    text-align: center;
+}
+
+.content-page p {
+    font-size: clamp(1rem, 2.5vw, 1.2rem);
+    line-height: 1.6;
+    text-align: center;
+    max-width: 100%;
+}
+
+.back-link {
+    display: inline-block;
+    margin-top: clamp(20px, 5vw, 40px);
+    padding: clamp(10px, 2vw, 15px) clamp(20px, 4vw, 30px);
+    border: 2px solid white;
+    border-radius: 50px;
+    text-decoration: none;
+    color: white;
+    font-weight: bold;
+    font-size: clamp(0.9rem, 2vw, 1rem);
+    transition: background-color 0.3s, color 0.3s;
+}
+
+.back-link:hover {
+    background-color: white;
+    color: black;
+}
+
+/* --- RESPONSIVE BREAKPOINTS --- */
+
+/* Large tablets and small desktops */
+@media (max-width: 1024px) {
+    :root {
+        --planet-side-size: min(150px, 20vw);
+        --planet-center-size: min(300px, 40vw);
+        --side-planet-offset-x: min(350px, 50vw);
+        --label-horizontal-offset: min(40px, 6vw);
+        --orbit-size: min(600px, 75vw);
+    }
+}
+
+/* Tablets */
+@media (max-width: 768px) {
+    :root {
+        --planet-side-size: min(120px, 18vw);
+        --planet-center-size: min(250px, 35vw);
+        --side-planet-offset-x: min(280px, 28vw);
+        --label-horizontal-offset: min(30px, 5vw);
+        --orbit-size: min(500px, 70vw);
+    }
+
+    .main-title {
+        top: clamp(15px, 3vh, 30px);
+    }
+
+    body {
+        min-height: 400px;
+    }
+}
+
+/* Mobile devices */
+@media (max-width: 480px) {
+    :root {
+        --planet-side-size: min(80px, 15vw);
+        --planet-center-size: min(180px, 28vw);
+        --side-planet-offset-x: min(200px, 40vw);
+        --label-horizontal-offset: min(20px, 6vw);
+        --orbit-size: min(350px, 65vw);
+    }
+
+    .main-title {
+        top: clamp(150px, 1vh, 20px);
+        font-size: clamp(1.5rem, 4vw, 2rem);
+    }
+
+    .side-label {
+        font-size: clamp(0.7rem, 0.5vw, 0.9rem);
+        top: 40%;
+    }
+
+    /* Ensure labels stay within viewport */
+    .state-events .side-label[data-label-for="special"].left,
+    .state-special .side-label[data-label-for="workshop"].left,
+    .state-workshop .side-label[data-label-for="events"].left {
+        left: 5px;
+        transform: translate(0, -50%);
+    }
+
+    .state-events .side-label[data-label-for="workshop"].right,
+    .state-special .side-label[data-label-for="events"].right,
+    .state-workshop .side-label[data-label-for="special"].right {
+        right: 5px;
+        transform: translate(0, -50%);
+    }
+
+    body {
+        min-height: 350px;
+    }
+
+    .content-page {
+        min-height: 50vh;
+        padding: 15px;
+    }
+}
+
+/* Very small devices */
+@media (max-width: 320px) {
+    :root {
+        --planet-side-size: 60px;
+        --planet-center-size: 140px;
+        --side-planet-offset-x: 150px;
+        --label-horizontal-offset: 15px;
+        --orbit-size: 280px;
+    }
+
+    .main-title {
+        font-size: 1.2rem;
+        top: 10px;
+    }
+
+    .side-label {
+        font-size: 0.6rem;
+        top: 20%;
+    }
+
+    /* Force labels to edges on very small screens */
+    .side-label.left {
+        left: 2px !important;
+        transform: translate(0, -50%) !important;
+    }
+
+    .side-label.right {
+        right: 2px !important;
+        transform: translate(0, -50%) !important;
+    }
+}
+
+/* Landscape orientation adjustments */
+@media (max-height: 500px) and (orientation: landscape) {
+    .main-title {
+        top: 5px;
+        font-size: clamp(1rem, 3vh, 1.5rem);
+    }
+
+    .side-label {
+        top: 20%;
+        font-size: clamp(0.6rem, 1.5vh, 0.8rem);
+    }
+
+    :root {
+        --orbit-size: min(400px, 60vh);
+        --planet-center-size: min(200px, 25vh);
+        --planet-side-size: min(100px, 12vh);
+    }
+}
+
+/* High DPI displays */
+@media (-webkit-min-device-pixel-ratio: 2), (min-resolution: 192dpi) {
+    .planet {
+        box-shadow: 0 0 min(15px, 1.5vw) rgba(255, 255, 255, 0.1), inset 0 0 min(20px, 2vw) rgba(0,0,0,0.5);
+    }
+}
